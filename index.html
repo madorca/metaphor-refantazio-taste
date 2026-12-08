@@ -1,0 +1,1414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Metaphor: ReFantazio Menu UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;900&family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+  /* Dark canvas chrome around the pieces. */
+  :root {
+    --canvas: #141414;
+    --canvas-ink: #8a8a8a;
+    --canvas-ink-strong: #ededed;
+    --canvas-panel: rgba(28, 28, 28, .92);
+    --canvas-line: rgba(255, 255, 255, .1);
+  }
+  /* The taste's values, named by role. Pieces use these, so they can be lifted in one go. */
+  :root {
+    --taste-ground: #0c090d;
+    --taste-wash: #330f10;
+    --taste-surface: #291e24;
+    --taste-paper: #f2eef2;
+    --taste-ink: #0a080c;
+    --taste-ink-soft: #9f9ea1;
+    --taste-line: rgba(242, 238, 242, .42);
+    --taste-accent: #aa32b1;
+    --taste-crimson: #d33f3d;
+    --taste-gold: #c6ab03;
+    --taste-display: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
+    --taste-serif: 'Cinzel', Georgia, serif;
+    --taste-sans: 'Space Grotesk', system-ui, sans-serif;
+    --taste-ease: cubic-bezier(.16, 1, .3, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · Metaphor: ReFantazio — Menu Showcase
+Source:   https://www.youtube.com/watch?v=MawLP5X99U4 · captured 2026-12-08 (source.png is the reference: not committed, remove it before sharing)
+Feels:    painterly Renaissance punk; void-black ground splashed with category paint, massive cropped Roman serifs, razor hairlines and shattering transitions
+Rules:    - Void #0c090d washed in #330f10 crimson and #291e24 plum cards; paper ink #f2eef2 inverts to #0a080c on paint splashes
+          - Cropped display headers 900 at 96/80 (-0.04em) top or bottom; UI sans 500 at 14/18 (0.02em) for rows and keycaps
+          - Each section owns a unique brush-stroke silhouette & hue (#aa32b1, #cb2b8b, #db2b4e, #d33f3d, #d75e1e, #c6ab03, #a4b001, #149a59, #1f9e9f)
+          - Sharp 0px–2px corners with 14°–28° diagonal clips and 1px hairline arcs at 42% paper; never rounded pill containers
+          - Selection brush-wipes in 140ms (cubic-bezier .16,1,.3,1); screen switches shatter letters (200ms) then slash-wipe at 28° (200ms)
+Swaps:    Custom flared wide Roman display → Cinzel Decorative & Cinzel; Japanese gothic UI sans → Space Grotesk (licensed game fonts)
+Avoid:    rounded pill buttons, soft drop shadows, pastel gradients, timid centered headings, uniform grey borders
+-->
+
+<!-- 1. SOURCE: shown once, whole, for reference only -->
+<template id="source" data-name="Source · 1920×1080 hub menu frame" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font: 12px/18px var(--taste-sans); }
+    figure { margin: 0; padding: 16px; }
+    img { display: block; width: 100%; height: auto; border: 1px solid var(--taste-line); }
+    .fallback {
+      display: none; padding: 28px 20px; border: 1px dashed var(--taste-line); text-align: center;
+      background: radial-gradient(60% 80% at 30% 60%, rgba(120, 22, 32, .32), #0c090d 75%);
+    }
+    .fallback.show { display: block; }
+    .fallback strong { display: block; font: 700 13px/20px var(--taste-serif); letter-spacing: .08em; margin-bottom: 6px; }
+    .fallback a { color: var(--taste-paper); text-underline-offset: 3px; }
+    figcaption { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; color: var(--taste-ink-soft); }
+    figcaption strong { color: var(--taste-paper); font-weight: 500; }
+  </style>
+  <figure>
+    <img src="source.png" alt="Reference frame from Metaphor: ReFantazio Menu Showcase (1920×1080)" onerror="this.hidden=true;this.nextElementSibling.classList.add('show')">
+    <div class="fallback">
+      <strong>LOCAL REFERENCE OMITTED FROM PUBLIC DEPLOY</strong>
+      <span>Reference video: <a href="https://www.youtube.com/watch?v=MawLP5X99U4" target="_blank" rel="noopener">YouTube · MawLP5X99U4</a> (1920×1080 @ 60 fps)</span>
+    </div>
+    <figcaption>
+      <span><strong>Reference frame (00:02)</strong> · 1920×1080 @ 60 fps</span>
+      <span>YouTube · MawLP5X99U4 · not committed</span>
+    </figcaption>
+  </figure>
+</template>
+
+<!-- 2. PALETTE -->
+<template id="palette" data-name="Palette · void ground, parchment ink and 9 category splashes" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font: 12px/16px var(--taste-sans); }
+    .wrap { padding: 26px; }
+    .strip { display: flex; height: 96px; overflow: hidden; border: 1px solid var(--taste-line); }
+    .strip-accents { display: flex; height: 34px; margin-top: 8px; overflow: hidden; border: 1px solid var(--taste-line); }
+    .section-label { margin: 18px 0 10px; font: 700 10px/12px var(--taste-serif); letter-spacing: .16em; text-transform: uppercase; color: var(--taste-ink-soft); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 14px; }
+    .keys-accents { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 12px; }
+    .swatch { display: flex; gap: 9px; align-items: flex-start; }
+    .chip { width: 16px; height: 28px; flex: 0 0 auto; border: 1px solid rgba(255,255,255,.18); clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%); }
+    .hex { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--taste-paper); }
+    .role { color: var(--taste-ink-soft); font-size: 11px; line-height: 14px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:44;background:#0c090d" title="Void ground"></div>
+      <div style="flex:16;background:#330f10" title="Crimson painterly wash"></div>
+      <div style="flex:12;background:#291e24" title="Plum card surface"></div>
+      <div style="flex:18;background:#f2eef2" title="Parchment paper / display ink"></div>
+      <div style="flex:4;background:#d33f3d" title="Primary crimson accent"></div>
+      <div style="flex:3;background:#45af85" title="Vitality bar"></div>
+      <div style="flex:3;background:#5a8ad5" title="Aether bar"></div>
+    </div>
+    <div class="strip-accents">
+      <div style="flex:1;background:#aa32b1"></div>
+      <div style="flex:1;background:#cb2b8b"></div>
+      <div style="flex:1;background:#db2b4e"></div>
+      <div style="flex:1;background:#d33f3d"></div>
+      <div style="flex:1;background:#d75e1e"></div>
+      <div style="flex:1;background:#c6ab03"></div>
+      <div style="flex:1;background:#a4b001"></div>
+      <div style="flex:1;background:#149a59"></div>
+      <div style="flex:1;background:#1f9e9f"></div>
+    </div>
+    <div class="section-label">Core surfaces, ink &amp; gauges</div>
+    <div class="keys">
+      <div class="swatch"><i class="chip" style="background:#0c090d"></i><div><div class="hex">#0c090d</div><div class="role">void ground · 44%</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#330f10"></i><div><div class="hex">#330f10</div><div class="role">crimson wash · 16%</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#291e24"></i><div><div class="hex">#291e24</div><div class="role">card surface · 12%</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#f2eef2"></i><div><div class="hex">#f2eef2</div><div class="role">paper &amp; ink · 18%</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#0a080c"></i><div><div class="hex">#0a080c</div><div class="role">inverted ink · on paint</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#b40b39"></i><div><div class="hex">#b40b39</div><div class="role">holiday / alert red</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#45af85"></i><div><div class="hex">#45af85</div><div class="role">HP bar emerald</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#5a8ad5"></i><div><div class="hex">#5a8ad5</div><div class="role">MP bar cobalt</div></div></div>
+    </div>
+    <div class="section-label">Category brush-splash spectrum (menus 01–09)</div>
+    <div class="keys-accents">
+      <div class="swatch"><i class="chip" style="background:#aa32b1"></i><div><div class="hex">#aa32b1</div><div class="role">01 · violet</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#cb2b8b"></i><div><div class="hex">#cb2b8b</div><div class="role">02 · magenta</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#db2b4e"></i><div><div class="hex">#db2b4e</div><div class="role">03 · rose</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#d33f3d"></i><div><div class="hex">#d33f3d</div><div class="role">04 · crimson</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#d75e1e"></i><div><div class="hex">#d75e1e</div><div class="role">05 · ember</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#c6ab03"></i><div><div class="hex">#c6ab03</div><div class="role">06 · ochre</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#a4b001"></i><div><div class="hex">#a4b001</div><div class="role">07 · lime</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#149a59"></i><div><div class="hex">#149a59</div><div class="role">08 · emerald</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#1f9e9f"></i><div><div class="hex">#1f9e9f</div><div class="role">09 · cyan</div></div></div>
+      <div class="swatch"><i class="chip" style="background:#92b1aa"></i><div><div class="hex">#92b1aa</div><div class="role">rank wedge</div></div></div>
+    </div>
+  </div>
+</template>
+
+<!-- 3. FONTS -->
+<template id="fonts" data-name="Fonts · flared Roman display serif and crisp UI sans" data-w="580">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); }
+    .wrap { padding: 26px; display: grid; gap: 24px; }
+    .spec { border-top: 1px solid var(--taste-line); padding-top: 18px; }
+    .spec:first-child { border-top: 0; padding-top: 0; }
+    .top { display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; align-items: end; }
+    .aa { font-size: 96px; line-height: .82; letter-spacing: -.04em; }
+    .aa.serif { font-family: var(--taste-display); font-weight: 900; }
+    .aa.sans { font-family: var(--taste-sans); font-weight: 700; }
+    .set { font-size: 13px; line-height: 20px; color: var(--taste-ink-soft); word-break: break-all; }
+    .set.serif { font-family: var(--taste-serif); letter-spacing: .04em; }
+    .weights { margin-top: 14px; border-top: 1px solid rgba(242,238,242,.18); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid rgba(242,238,242,.14); font-size: 20px; }
+    .weights span { font: 400 11px/14px var(--taste-sans); color: var(--taste-ink-soft); }
+    .swap { margin-top: 10px; font-size: 11px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="spec">
+      <div class="top">
+        <div class="aa serif">Aa</div>
+        <div class="set serif">ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789</div>
+      </div>
+      <div class="weights" style="font-family: var(--taste-display)">
+        <div style="font-weight:900;letter-spacing:-.02em">CHRONICLE <span>900 · cropped banners, hub stack, numerals</span></div>
+        <div style="font-family:var(--taste-serif);font-weight:700;letter-spacing:.05em">FORMATION <span>700 · rank labels, role stamps, dial</span></div>
+      </div>
+      <div class="swap">Swap: Custom wide flared Roman display → Cinzel Decorative &amp; Cinzel (open licence)</div>
+    </div>
+    <div class="spec">
+      <div class="top">
+        <div class="aa sans">Aa</div>
+        <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+      </div>
+      <div class="weights">
+        <div style="font-weight:700">Recover the Astrolabe <span>700 · row titles, tabs, active tags</span></div>
+        <div style="font-weight:500">Select an ally to inspect <span>500 · prompts, keycaps, agenda body</span></div>
+      </div>
+      <div class="swap">Swap: Licensed Gothic UI sans → Space Grotesk (geometric neo-grotesque)</div>
+    </div>
+  </div>
+</template>
+
+<!-- 4. TYPE SCALE -->
+<template id="type-scale" data-name="Type scale · cropped banner to micro tag" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 220px; align-items: baseline; gap: 20px; padding: 14px 26px; border-top: 1px solid rgba(242,238,242,.16); overflow: hidden; }
+    .row:first-child { border-top: 0; padding-top: 22px; }
+    .row:last-child { padding-bottom: 22px; }
+    .label { font-size: 11px; line-height: 16px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; text-align: right; }
+    .crop { overflow: hidden; white-space: nowrap; }
+  </style>
+  <div class="row">
+    <span class="crop" style="font: 900 84px/72px var(--taste-display); letter-spacing: -0.04em; transform: scaleX(1.12); transform-origin: left;">ARMORY</span>
+    <span class="label">banner · 900 · 96/80 · −0.04em</span>
+  </div>
+  <div class="row">
+    <span style="font: 900 44px/42px var(--taste-display); letter-spacing: -0.02em; text-transform: uppercase;">DECREES</span>
+    <span class="label">hub item · 900 · 48/44 · −0.02em</span>
+  </div>
+  <div class="row">
+    <span style="font: 900 34px/34px var(--taste-serif); letter-spacing: 0.02em; font-variant-numeric: tabular-nums;">07 / 24</span>
+    <span class="label">numeral · 900 · 36/36 · +0.02em</span>
+  </div>
+  <div class="row">
+    <span style="font: 700 18px/22px var(--taste-sans); letter-spacing: 0.01em;">Recover the Sunken Astrolabe</span>
+    <span class="label">row title · 700 · 18/22 · +0.01em</span>
+  </div>
+  <div class="row">
+    <span style="font: 500 13px/18px var(--taste-sans); color: var(--taste-ink-soft);">Choose a party member to assign relics</span>
+    <span class="label">prompt · 500 · 13/18 · 0</span>
+  </div>
+  <div class="row">
+    <span style="font: 700 10px/12px var(--taste-serif); letter-spacing: 0.14em; text-transform: uppercase; color: var(--taste-crimson);">ROYAL DECREE · RANK IV</span>
+    <span class="label">micro tag · 700 · 10/12 · +0.14em</span>
+  </div>
+</template>
+
+<!-- 5. SIGNATURE: Interactive Hub Menu with 9 Unique Full-Bleed Brush Splashes, Dynamic Radial Fan & Rolling Index Dial -->
+<template id="signature" data-name="Signature · arched hub menu, 9 unique brush splashes and rolling dial" data-w="920">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); overflow: hidden; }
+    .stage {
+      position: relative; height: 520px; overflow: hidden;
+      background:
+        radial-gradient(60% 80% at 14% 72%, rgba(160, 24, 34, .46) 0%, transparent 65%),
+        radial-gradient(50% 65% at 78% 18%, rgba(120, 22, 32, .38) 0%, transparent 60%),
+        radial-gradient(45% 45% at 76% 85%, rgba(42, 88, 92, .36) 0%, transparent 65%),
+        #0c090d;
+    }
+    .geo { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+    /* 9 unique full-bleed SVG brush splash layers */
+    .splashes { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+    .splash-layer {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: 0; clip-path: inset(0 100% 0 0);
+      transition: clip-path 180ms var(--taste-ease), opacity 160ms ease-out;
+    }
+    .splash-layer.is-active {
+      opacity: 1; clip-path: inset(0 0 0 0);
+      z-index: 2;
+    }
+    .splash-layer.is-leaving {
+      opacity: 0; clip-path: inset(0 0 0 18%);
+      transition: clip-path 220ms ease-in, opacity 200ms ease-out;
+      z-index: 1;
+    }
+    /* Dynamic radial fan menu */
+    .hub-nav {
+      position: relative; z-index: 3; padding: 22px 0 28px 18px; width: 520px; height: 470px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 0;
+    }
+    .hub-item {
+      position: relative; appearance: none; border: 0; background: none; padding: 0; margin: 0; text-align: left; cursor: pointer;
+      font-family: var(--taste-display); font-weight: 900; text-transform: uppercase;
+      color: var(--taste-paper); letter-spacing: -.02em; line-height: 1;
+      transform-origin: left center;
+      transform: translateX(var(--tx, 0px)) rotate(var(--rot, 0deg)) scale(var(--sc, 1));
+      transition: transform 200ms var(--taste-ease), color 110ms ease-out, text-shadow 110ms ease-out;
+      text-shadow: 0 2px 16px rgba(0,0,0,.85);
+      white-space: nowrap;
+    }
+    .hub-item:focus-visible { outline: 2px solid var(--taste-paper); outline-offset: 3px; }
+    .hub-item.is-active { color: var(--taste-ink); text-shadow: none; z-index: 4; }
+    .hub-item .sub {
+      display: inline-block; margin-left: 10px; vertical-align: middle;
+      background: var(--taste-ink); color: var(--taste-paper);
+      font: 700 10px/14px var(--taste-sans); letter-spacing: .08em; padding: 3px 11px;
+      clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+      opacity: 0; transform: translateX(-14px); pointer-events: none;
+      transition: opacity 150ms var(--taste-ease), transform 180ms var(--taste-ease);
+    }
+    .hub-item.is-active .sub { opacity: 1; transform: translateX(0); }
+    /* Giant rolling top-right numeral dial */
+    .dial {
+      position: absolute; right: 12px; top: -16px; width: 176px; height: 220px; z-index: 3; pointer-events: none;
+      display: flex; align-items: flex-start; justify-content: flex-end;
+    }
+    .dial-num {
+      font: 900 132px/116px var(--taste-serif); color: var(--taste-paper); letter-spacing: -.06em;
+      text-shadow: 0 0 28px rgba(0,0,0,.6); transform-origin: 60% 70%;
+    }
+    .dial-num.is-rolling { animation: dialRoll 240ms var(--taste-ease); }
+    @keyframes dialRoll {
+      0% { transform: rotate(-34deg) translateY(-18px) scale(.86); opacity: .25; }
+      100% { transform: rotate(0deg) translateY(0) scale(1); opacity: 1; }
+    }
+    .dial-disc {
+      position: absolute; right: 16px; top: 76px; width: 122px; height: 122px; border-radius: 50%;
+      background: conic-gradient(from 38deg, #d33f3d 0 105deg, #f2eef2 105deg 225deg, rgba(12,9,13,.85) 225deg 360deg);
+      border: 1px solid var(--taste-line); mix-blend-mode: screen; opacity: .8;
+      transition: transform 280ms var(--taste-ease);
+    }
+    .dial-vert {
+      position: absolute; right: 14px; top: 112px; writing-mode: vertical-rl; transform: rotate(180deg);
+      font: 700 9px/12px var(--taste-serif); letter-spacing: .24em; color: var(--taste-paper);
+    }
+    /* Diagonal crest link with pulsing radar ring */
+    .crest-link {
+      position: absolute; right: 184px; bottom: 78px; z-index: 3; display: flex; align-items: center; gap: 10px;
+      transform: rotate(-42deg); transform-origin: left center;
+      font: 700 11px/14px var(--taste-serif); letter-spacing: .16em; color: var(--taste-paper);
+    }
+    .crest-dot {
+      position: relative; width: 22px; height: 22px; border-radius: 50%; background: var(--taste-paper); color: var(--taste-ink);
+      display: grid; place-items: center; font: 700 10px/1 var(--taste-sans);
+    }
+    .crest-dot::after {
+      content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid rgba(242,238,242,.75);
+      animation: radarPulse 2.4s var(--taste-ease) infinite;
+    }
+    @keyframes radarPulse {
+      0% { transform: scale(.9); opacity: .9; }
+      70% { transform: scale(2.8); opacity: 0; }
+      100% { transform: scale(2.8); opacity: 0; }
+    }
+    /* Slanted paper currency ledger bottom-right */
+    .ledger { position: absolute; right: 0; bottom: 48px; z-index: 3; display: grid; gap: 4px; width: 220px; }
+    .ledger-row {
+      display: flex; justify-content: space-between; align-items: baseline; padding: 4px 16px 4px 22px;
+      background: linear-gradient(90deg, rgba(242,238,242,.78), #f2eef2 28%);
+      color: var(--taste-ink); clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+    }
+    .ledger-row small { font: 700 9px/12px var(--taste-serif); letter-spacing: .12em; color: #524c54; }
+    .ledger-row strong { font: 900 17px/20px var(--taste-serif); font-variant-numeric: tabular-nums; }
+    /* Footer keycaps + Auto cycle control */
+    .foot { position: absolute; right: 16px; bottom: 12px; z-index: 3; display: flex; gap: 6px; align-items: center; }
+    .key {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 0;
+      background: var(--taste-paper); color: var(--taste-ink);
+      font: 700 10px/12px var(--taste-sans); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    }
+    .key b { display: inline-grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: #262128; color: var(--taste-paper); font-size: 9px; }
+    .auto-btn {
+      padding: 3px 10px; border: 1px solid var(--taste-line); background: rgba(12,9,13,.85); color: var(--taste-paper);
+      font: 700 10px/12px var(--taste-sans); cursor: pointer;
+    }
+    .auto-btn:focus-visible { outline: 2px solid var(--taste-paper); outline-offset: 2px; }
+    /* Celestial astrolabe graphic on right */
+    .portrait { position: absolute; right: 112px; top: 44px; width: 320px; height: 390px; pointer-events: none; z-index: 2; }
+    .portrait .spin-slow { transform-origin: 155px 160px; animation: spinSlow 28s linear infinite; }
+    .portrait .spin-rev { transform-origin: 155px 160px; animation: spinSlow 18s linear infinite reverse; }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .splash-layer, .hub-item, .hub-item .sub, .dial-disc { transition: none; }
+      .dial-num.is-rolling, .crest-dot::after, .portrait .spin-slow, .portrait .spin-rev { animation: none; }
+    }
+  </style>
+  <div class="stage">
+    <svg class="geo" viewBox="0 0 920 520" preserveAspectRatio="none" aria-hidden="true">
+      <circle cx="520" cy="248" r="250" fill="none" stroke="rgba(242,238,242,.24)" stroke-width="1"/>
+      <circle cx="585" cy="416" r="56" fill="none" stroke="rgba(242,238,242,.22)" stroke-width="1"/>
+      <line x1="480" y1="510" x2="880" y2="80" stroke="rgba(242,238,242,.28)" stroke-width="1"/>
+      <line x1="600" y1="274" x2="920" y2="274" stroke="rgba(242,238,242,.2)" stroke-width="1"/>
+      <line x1="880" y1="0" x2="880" y2="520" stroke="rgba(242,238,242,.18)" stroke-width="1"/>
+    </svg>
+    <!-- 9 UNIQUE FULL-BLEED BRUSH SPLASH SILHOUETTES (matching every category in the video) -->
+    <div class="splashes" aria-hidden="true">
+      <!-- 01 ARTS: Upper-left corner purple wedge spilling diagonally down-right -->
+      <svg class="splash-layer is-active" data-s="01" viewBox="0 0 920 520" preserveAspectRatio="none">
+        <path fill="#aa32b1" d="M0,0 L358,0 L380,44 L366,68 L452,118 L496,158 L472,188 L490,214 L440,224 L426,204 L344,174 L268,142 L170,118 L92,98 L36,96 L0,82 Z"/>
+      </svg>
+      <!-- 02 SATCHEL: Broad diagonal magenta fan-band from top-left corner -->
+      <svg class="splash-layer" data-s="02" viewBox="0 0 920 520" preserveAspectRatio="none">
+        <path fill="#cb2b8b" d="M0,0 L214,0 L248,46 L356,94 L468,146 L502,184 L468,208 L484,234 L424,232 L348,206 L256,184 L164,178 L72,182 L0,206 Z"/>
+      </svg>
+      <!-- 03 ARMORY: Massive upper-left crimson-rose paint flood sweeping horizontally -->
+      <svg class="splash-layer" data-s="03" viewBox="0 0 920 520" preserveAspectRatio="none">
+        <path fill="#db2b4e" d="M0,0 L246,0 L236,64 L318,108 L442,144 L486,188 L466,222 L506,256 L448,274 L350,262 L248,256 L122,264 L44,292 L0,284 Z"/>
+      </svg>
+      <!-- 04 COMPANY: Mid-left horizontal crimson-red surge with jagged bristle tips -->
+      <svg class="splash-layer" data-s="04" viewBox="0 0 920 520" preserveAspectRatio="none">
+        <path fill="#d33f3d" d="M0,164 L94,154 L178,162 L274,156 L364,168 L442,162 L494,186 L462,216 L508,242 L456,272 L478,292 L380,296 L278,288 L174,302 L80,294 L0,318 Z"/>
+      </svg>
+      <!-- 05 ALLIES: Blazing horizontal ember-orange flame blade across center -->
+      <svg class="splash-layer" data-s="05" viewBox="0 0 920 520" preserveAspectRatio="none">
+        <path fill="#d75e1e" d="M0,218 L68,198 L124,216 L220,224 L344,228 L452,214 L496,236 L538,266 L512,296 L484,312 L434,296 L386,328 L296,358 L206,408 L138,468 L62,516 L0,520 Z"/>
+      </svg>
+      <!-- 06 DECREES: Wide ochre-gold diagonal banner rising from lower-left -->
+      <svg class="splash-layer" data-s="06" viewBox="0 0 920 520" preserveAspectRatio="none">
+        <path fill="#c6ab03" d="M0,290 L114,272 L226,268 L342,254 L436,248 L478,282 L498,314 L468,354 L412,384 L322,424 L224,474 L148,520 L0,520 Z"/>
+      </svg>
+      <!-- 07 ALMANAC: Sweeping chartreuse-lime arc climbing at -22deg from bottom-left -->
+      <svg class="splash-layer" data-s="07" viewBox="0 0 920 520" preserveAspectRatio="none">
+        <path fill="#a4b001" d="M0,348 L126,324 L256,300 L384,274 L488,256 L536,292 L552,324 L504,358 L412,402 L308,464 L232,520 L0,520 Z"/>
+      </svg>
+      <!-- 08 CODEX: Deep bottom-left emerald flood thrusting diagonally up-right -->
+      <svg class="splash-layer" data-s="08" viewBox="0 0 920 520" preserveAspectRatio="none">
+        <path fill="#149a59" d="M0,398 L142,366 L296,326 L448,282 L520,264 L544,314 L556,364 L504,404 L418,462 L338,520 L0,520 Z"/>
+      </svg>
+      <!-- 09 OPTIONS: Sharp bottom-center cyan-turquoise slash angling up-right -->
+      <svg class="splash-layer" data-s="09" viewBox="0 0 920 520" preserveAspectRatio="none">
+        <path fill="#1f9e9f" d="M168,520 L256,438 L372,364 L486,310 L548,302 L572,356 L538,408 L458,476 L392,520 Z"/>
+      </svg>
+    </div>
+    <!-- Celestial astrolabe silhouette -->
+    <svg class="portrait" viewBox="0 0 320 390" aria-hidden="true">
+      <defs>
+        <radialGradient id="sigGlow" cx="42%" cy="38%" r="55%">
+          <stop offset="0%" stop-color="#ffd58c" stop-opacity=".95"/>
+          <stop offset="32%" stop-color="#d75e1e" stop-opacity=".55"/>
+          <stop offset="70%" stop-color="#5c141d" stop-opacity=".2"/>
+          <stop offset="100%" stop-color="#0c090d" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="155" cy="160" r="135" fill="url(#sigGlow)"/>
+      <circle class="spin-slow" cx="155" cy="160" r="96" fill="none" stroke="rgba(255,213,140,.45)" stroke-width="1.2" stroke-dasharray="6 4"/>
+      <circle cx="155" cy="160" r="64" fill="none" stroke="rgba(242,238,242,.55)" stroke-width="1"/>
+      <polygon class="spin-rev" points="155,44 176,142 268,160 176,178 155,276 134,178 42,160 134,142" fill="rgba(242,238,242,.12)" stroke="rgba(255,220,165,.7)" stroke-width="1"/>
+      <circle cx="155" cy="160" r="14" fill="#ffd58c"/>
+    </svg>
+    <nav class="hub-nav" aria-label="Hub menu categories">
+      <button type="button" class="hub-item is-active" data-idx="01" style="font-size:44px">ARTS<span class="sub">CAST SPELLS</span></button>
+      <button type="button" class="hub-item" data-idx="02" style="font-size:43px">SATCHEL<span class="sub">USE ITEMS</span></button>
+      <button type="button" class="hub-item" data-idx="03" style="font-size:42px">ARMORY<span class="sub">GEAR &amp; RELICS</span></button>
+      <button type="button" class="hub-item" data-idx="04" style="font-size:40px">COMPANY<span class="sub">FORMATION</span></button>
+      <button type="button" class="hub-item" data-idx="05" style="font-size:38px">ALLIES<span class="sub">BONDS &amp; RANKS</span></button>
+      <button type="button" class="hub-item" data-idx="06" style="font-size:36px">DECREES<span class="sub">ACTIVE TASKS</span></button>
+      <button type="button" class="hub-item" data-idx="07" style="font-size:33px">ALMANAC<span class="sub">DATES &amp; EVENTS</span></button>
+      <button type="button" class="hub-item" data-idx="08" style="font-size:30px">CODEX<span class="sub">LORE ARCHIVE</span></button>
+      <button type="button" class="hub-item" data-idx="09" style="font-size:27px">OPTIONS<span class="sub">SAVE &amp; SYSTEM</span></button>
+    </nav>
+    <div class="dial">
+      <div class="dial-disc"></div>
+      <div class="dial-num">01</div>
+      <div class="dial-vert">COMMAND</div>
+    </div>
+    <div class="crest-link"><span class="crest-dot">Y</span><span>RELIC TREE</span></div>
+    <div class="ledger">
+      <div class="ledger-row"><small>GOLD</small><strong>42,850</strong></div>
+      <div class="ledger-row"><small>AETHER</small><strong>19,410</strong></div>
+    </div>
+    <div class="foot">
+      <button type="button" class="auto-btn" aria-pressed="true">Pause demo</button>
+      <span class="key"><b>A</b>Confirm</span>
+      <span class="key"><b>B</b>Return</span>
+    </div>
+  </div>
+</template>
+<script>
+  taste.setup('signature', (root) => {
+    const items = [...root.querySelectorAll('.hub-item')]
+    const splashes = [...root.querySelectorAll('.splash-layer')]
+    const num = root.querySelector('.dial-num')
+    const disc = root.querySelector('.dial-disc')
+    const autoBtn = root.querySelector('.auto-btn')
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let current = 0, autoOn = !reduced, timer = null
+
+    // Per-selection fan kinematics: active item levels out & expands while neighbors fan cleanly without overlap
+    const baseRot = [12, 8, 3, -2, -7, -13, -19, -25, -31]
+    const baseTx  = [76, 52, 18, 22, 20, 56, 86, 118, 152]
+    const layoutFan = (activeIdx) => {
+      items.forEach((el, i) => {
+        const d = i - activeIdx
+        const isAct = d === 0
+        const rot = isAct ? baseRot[i] * 0.65 : baseRot[i] + (d < 0 ? 2 : -2)
+        const tx = isAct ? Math.max(8, baseTx[i] - 12) : baseTx[i]
+        const sc = isAct ? 1.14 : 0.94
+        el.style.setProperty('--rot', rot.toFixed(1) + 'deg')
+        el.style.setProperty('--tx', tx.toFixed(0) + 'px')
+        el.style.setProperty('--sc', sc.toFixed(2))
+        el.classList.toggle('is-active', isAct)
+      })
+    }
+
+    const activate = (idx) => {
+      if (idx === current && splashes[idx].classList.contains('is-active')) return
+      const prev = current
+      current = idx
+      layoutFan(idx)
+      splashes.forEach((s, i) => {
+        s.classList.toggle('is-leaving', i === prev && i !== idx)
+        s.classList.toggle('is-active', i === idx)
+      })
+      num.textContent = items[idx].dataset.idx
+      if (!reduced) {
+        num.classList.remove('is-rolling')
+        void num.offsetWidth
+        num.classList.add('is-rolling')
+      }
+      disc.style.transform = `rotate(${idx * 40}deg)`
+    }
+
+    layoutFan(0)
+    items.forEach((btn, i) => {
+      btn.addEventListener('mouseenter', () => { autoOn = false; autoBtn.textContent = 'Auto demo'; autoBtn.setAttribute('aria-pressed', 'false'); activate(i) })
+      btn.addEventListener('click', () => { autoOn = false; autoBtn.textContent = 'Auto demo'; autoBtn.setAttribute('aria-pressed', 'false'); activate(i) })
+      btn.addEventListener('focus', () => activate(i))
+    })
+
+    if (reduced) { autoBtn.hidden = true; return }
+    const startLoop = () => {
+      clearInterval(timer)
+      timer = setInterval(() => { if (autoOn) activate((current + 1) % items.length) }, 1600)
+    }
+    startLoop()
+    autoBtn.addEventListener('click', () => {
+      autoOn = !autoOn
+      autoBtn.textContent = autoOn ? 'Pause demo' : 'Auto demo'
+      autoBtn.setAttribute('aria-pressed', String(autoOn))
+    })
+    return () => clearInterval(timer)
+  })
+</script>
+
+<!-- 6. PARTY STATUS CARD + FORMATION BADGES (Animated Crimson Brush Wipe & Crest Pulse) -->
+<template id="party-card" data-name="Card · party status row, HP/MP bars and formation badge" data-w="620">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); }
+    .wrap {
+      padding: 24px 26px;
+      background: radial-gradient(70% 100% at 15% 60%, rgba(92, 18, 24, .52), #0c090d 72%);
+    }
+    .stack { display: grid; gap: 6px; }
+    .card {
+      position: relative; display: grid; grid-template-columns: 74px 1fr 78px 54px; align-items: center; gap: 10px;
+      padding: 8px 12px 10px 0; border: 1px solid rgba(242,238,242,.72); cursor: pointer;
+      background: linear-gradient(90deg, #f2eef2 0 64px, rgba(41,30,36,.92) 64px 100%);
+      overflow: visible; transition: border-color 140ms var(--taste-ease);
+    }
+    .card:focus-visible { outline: 2px solid var(--taste-paper); outline-offset: 3px; }
+    .card-wipe {
+      position: absolute; left: 64px; top: 0; right: 0; bottom: 0; background: #d33f3d;
+      clip-path: inset(0 100% 0 0); pointer-events: none; z-index: 0;
+      transition: clip-path 180ms var(--taste-ease);
+    }
+    .card.is-selected .card-wipe { clip-path: inset(0 0 0 0); }
+    .card > *:not(.card-wipe) { position: relative; z-index: 1; }
+    .card.is-selected { border-color: #fff; }
+    .card::before {
+      content: 'F'; position: absolute; left: -16px; top: 50%; transform: translateY(-50%) scale(0);
+      width: 18px; height: 22px; display: grid; place-items: center;
+      background: #f2eef2; color: #d33f3d; font: 900 11px/1 var(--taste-serif);
+      clip-path: polygon(0 50%, 100% 0, 100% 100%);
+      transition: transform 160ms var(--taste-ease);
+    }
+    .card.is-selected::before { transform: translateY(-50%) scale(1); }
+    .card.is-muted { opacity: .78; }
+    .role-tab {
+      align-self: end; padding-left: 6px; color: var(--taste-ink);
+      font: 900 10px/12px var(--taste-serif); letter-spacing: .04em; text-transform: uppercase;
+    }
+    .meta { display: grid; gap: 5px; }
+    .name { font: 700 15px/18px var(--taste-sans); border-bottom: 1px solid rgba(242,238,242,.26); padding-bottom: 3px; }
+    .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .bar-col { display: grid; gap: 2px; }
+    .bar-head { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
+    .bar-head small { font: 700 9px/1 var(--taste-serif); opacity: .82; }
+    .bar-head b { font: 700 12px/1 var(--taste-serif); }
+    .bar-head.hp b { color: #67dfa9; }
+    .bar-head.mp b { color: #8cb7ff; }
+    .card.is-selected .bar-head b { color: #fff; }
+    .track { height: 7px; background: rgba(10,8,12,.78); border: 1px solid rgba(242,238,242,.35); transform: skewX(-18deg); overflow: hidden; }
+    .fill-hp { height: 100%; background: #45af85; transition: filter 160ms; }
+    .fill-mp { height: 100%; background: #5a8ad5; transition: filter 160ms; }
+    .card.is-selected .fill-hp, .card.is-selected .fill-mp { filter: brightness(1.15); }
+    .lvl { text-align: right; font-family: var(--taste-serif); }
+    .lvl small { font-size: 10px; letter-spacing: .08em; opacity: .85; margin-right: 2px; }
+    .lvl strong { font-size: 26px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .crest {
+      width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(242,238,242,.75);
+      background: rgba(10,8,12,.68); display: grid; place-items: center;
+      transition: transform 200ms var(--taste-ease), background-color 140ms;
+    }
+    .card.is-selected .crest { background: rgba(180,18,32,.88); border-color: #fff; transform: scale(1.1) rotate(8deg); }
+    /* Formation strip */
+    .formation { display: flex; gap: 14px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(242,238,242,.2); align-items: center; }
+    .form-label { font: 700 10px/12px var(--taste-serif); letter-spacing: .16em; color: var(--taste-ink-soft); }
+    .wing {
+      position: relative; padding: 3px 18px; border: 0; cursor: pointer;
+      background: linear-gradient(90deg, rgba(242,238,242,.08), #f2eef2 24%, #f2eef2 76%, rgba(242,238,242,.08));
+      color: #b40b39; font: 900 13px/16px var(--taste-serif); letter-spacing: .08em;
+      clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+      transition: transform 140ms var(--taste-ease), color 140ms;
+    }
+    .wing:hover { transform: translateY(-2px); }
+    .wing:active { transform: scale(.95); }
+    .wing:focus-visible { outline: 2px solid var(--taste-paper); outline-offset: 2px; }
+    .wing.back { color: #2b4e8f; }
+    @media (prefers-reduced-motion: reduce) {
+      .card-wipe, .card::before, .crest, .wing { transition: none; }
+    }
+  </style>
+  <div class="wrap">
+    <div class="stack">
+      <div class="card" tabindex="0">
+        <div class="card-wipe"></div>
+        <div class="role-tab">Leader</div>
+        <div class="meta">
+          <div class="name">Vesper</div>
+          <div class="bars">
+            <div class="bar-col"><div class="bar-head hp"><small>HP</small><b>237</b></div><div class="track"><div class="fill-hp" style="width:92%"></div></div></div>
+            <div class="bar-col"><div class="bar-head mp"><small>MP</small><b>142</b></div><div class="track"><div class="fill-mp" style="width:78%"></div></div></div>
+          </div>
+        </div>
+        <div class="lvl"><small>LV.</small><strong>18</strong></div>
+        <div class="crest"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f2eef2" stroke-width="1.4"><path d="M12 2L16 12L12 22L8 12Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+      </div>
+      <div class="card is-selected" tabindex="0">
+        <div class="card-wipe"></div>
+        <div class="role-tab">Party</div>
+        <div class="meta">
+          <div class="name">Corin</div>
+          <div class="bars">
+            <div class="bar-col"><div class="bar-head hp"><small>HP</small><b>285</b></div><div class="track"><div class="fill-hp" style="width:100%"></div></div></div>
+            <div class="bar-col"><div class="bar-head mp"><small>MP</small><b>124</b></div><div class="track"><div class="fill-mp" style="width:66%"></div></div></div>
+          </div>
+        </div>
+        <div class="lvl"><small>LV.</small><strong>18</strong></div>
+        <div class="crest"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><path d="M12 3L20 9L17 20H7L4 9Z"/><line x1="12" y1="3" x2="12" y2="20"/></svg></div>
+      </div>
+      <div class="card is-muted" tabindex="0">
+        <div class="card-wipe"></div>
+        <div class="role-tab">Guide</div>
+        <div class="meta">
+          <div class="name">Lyra</div>
+          <div style="font-size:11px;color:var(--taste-ink-soft)">Support &amp; field resonance active</div>
+        </div>
+        <div class="lvl"><small>—</small></div>
+        <div class="crest"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(242,238,242,.5)" stroke-width="1.2"><circle cx="12" cy="12" r="8"/><path d="M12 6v12M6 12h12"/></svg></div>
+      </div>
+    </div>
+    <div class="formation">
+      <span class="form-label">FORMATION</span>
+      <button type="button" class="wing">FRONT</button>
+      <button type="button" class="wing">FRONT</button>
+      <button type="button" class="wing back">BACK</button>
+    </div>
+  </div>
+</template>
+<script>
+  taste.setup('party-card', (root) => {
+    const cards = [...root.querySelectorAll('.card')]
+    const pick = (c) => cards.forEach(el => el.classList.toggle('is-selected', el === c))
+    cards.forEach(c => {
+      c.addEventListener('click', () => pick(c))
+      c.addEventListener('mouseenter', () => pick(c))
+      c.addEventListener('focus', () => pick(c))
+    })
+    root.querySelectorAll('.wing').forEach(w => w.addEventListener('click', () => {
+      const isBack = w.classList.toggle('back')
+      w.textContent = isBack ? 'BACK' : 'FRONT'
+    }))
+  })
+</script>
+
+<!-- 7. LIST ROW: Quest / Decree Rows with Animated Ragged Gold Brush Wipe & Glinting Diamonds -->
+<template id="list-row" data-name="List row · decree row, brush wipe and diamond rank meter" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); }
+    .wrap { padding: 24px 26px; display: grid; gap: 12px; background: linear-gradient(135deg, #1b0d11, #0c090d 65%); }
+    .row {
+      position: relative; display: grid; grid-template-columns: 50px 1fr; gap: 12px; align-items: center;
+      padding: 8px 14px 8px 8px; cursor: pointer;
+    }
+    .row:focus-visible { outline: 2px solid var(--taste-paper); outline-offset: 2px; }
+    .brush-bg {
+      position: absolute; inset: -4px -8px; width: calc(100% + 16px); height: calc(100% + 8px);
+      pointer-events: none; z-index: 0;
+      clip-path: inset(0 100% 0 0); opacity: 0;
+      transition: clip-path 180ms var(--taste-ease), opacity 140ms ease-out;
+    }
+    .row.is-selected .brush-bg { clip-path: inset(0 0 0 0); opacity: 1; }
+    .row > *:not(.brush-bg) { position: relative; z-index: 1; }
+    .orb {
+      width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(242,238,242,.7);
+      background: rgba(12,9,13,.85); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      transition: transform 180ms var(--taste-ease), background-color 140ms, border-color 140ms;
+    }
+    .row.is-selected .orb { background: #c6ab03; border-color: #fff; transform: scale(1.08); }
+    .orb.is-ready { border-color: #e6d045; }
+    .orb.is-ready .ico { background: #e6d045; color: #0a080c; border-radius: 50%; width: 20px; height: 20px; display: grid; place-items: center; font-weight: 900; font-size: 12px; }
+    .orb .ico { font-size: 15px; line-height: 1; font-weight: 700; }
+    .orb small { font-size: 8px; letter-spacing: .06em; opacity: .85; text-transform: uppercase; }
+    .body { display: grid; gap: 5px; }
+    .top { display: flex; align-items: center; gap: 10px; border-bottom: 1.5px solid rgba(242,238,242,.7); padding-bottom: 4px; }
+    .tags { display: flex; flex-direction: column; gap: 2px; width: 66px; flex: 0 0 auto; }
+    .new-tag {
+      background: #f2eef2; color: #b40b39; font: 900 8px/10px var(--taste-serif); letter-spacing: .12em;
+      text-align: center; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    }
+    .kind-tag {
+      background: #f2eef2; color: var(--taste-ink); font: 700 10px/14px var(--taste-sans); text-align: center;
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    }
+    .kind-tag.royal { background: #d33f3d; color: #fff; }
+    .title { font: 700 16px/20px var(--taste-sans); color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.6); transition: transform 150ms var(--taste-ease); }
+    .row.is-selected .title { transform: translateX(4px); }
+    .bot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--taste-ink-soft); transition: color 140ms; }
+    .row.is-selected .bot { color: #0a080c; font-weight: 700; }
+    .rank { display: flex; align-items: center; gap: 6px; font: 700 10px/1 var(--taste-serif); letter-spacing: .08em; }
+    .diamonds { display: flex; gap: 4px; }
+    .d { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid rgba(242,238,242,.6); transition: transform 180ms var(--taste-ease); }
+    .d.on { background: #e8e28c; border-color: #fff; }
+    .row.is-selected .d { border-color: rgba(10,8,12,.55); }
+    .row.is-selected .d.on { background: #fff; border-color: #0a080c; transform: rotate(45deg) scale(1.16); }
+    @media (prefers-reduced-motion: reduce) {
+      .brush-bg, .orb, .title, .d { transition: none; }
+    }
+  </style>
+  <div class="wrap">
+    <div class="row is-selected" tabindex="0">
+      <svg class="brush-bg" viewBox="0 0 600 68" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#c6ab03" d="M18,12 L84,4 L162,10 L312,4 L452,10 L542,6 L588,20 L562,36 L594,48 L538,60 L432,56 L296,64 L138,58 L44,64 L6,44 L26,28 Z"/>
+      </svg>
+      <div class="orb"><span class="ico">→</span><small>Active</small></div>
+      <div class="body">
+        <div class="top">
+          <div class="tags"><span class="new-tag">NEW</span><span class="kind-tag">SEARCH</span></div>
+          <div class="title">Recover the Sunken Astrolabe</div>
+        </div>
+        <div class="bot">
+          <span>No deadline</span>
+          <span class="rank">RANK <span class="diamonds"><i class="d on"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></span></span>
+        </div>
+      </div>
+    </div>
+    <div class="row" tabindex="0">
+      <svg class="brush-bg" viewBox="0 0 600 68" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#c6ab03" d="M10,16 L108,6 L224,12 L370,4 L498,12 L578,10 L592,28 L556,42 L582,56 L488,62 L338,56 L192,64 L62,58 L12,46 Z"/>
+      </svg>
+      <div class="orb is-ready"><span class="ico">✓</span><small>Report</small></div>
+      <div class="body">
+        <div class="top">
+          <div class="tags"><span class="new-tag">NEW</span><span class="kind-tag">ERRAND</span></div>
+          <div class="title">Deliver the Sealed Charter to the Square</div>
+        </div>
+        <div class="bot">
+          <span>No deadline</span>
+          <span class="rank">RANK <span class="diamonds"><i class="d on"></i><i class="d on"></i><i class="d on"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></span></span>
+        </div>
+      </div>
+    </div>
+    <div class="row" tabindex="0">
+      <svg class="brush-bg" viewBox="0 0 600 68" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#c6ab03" d="M16,10 L132,4 L268,12 L404,6 L530,12 L592,22 L566,38 L586,54 L506,64 L362,58 L210,64 L78,56 L4,40 Z"/>
+      </svg>
+      <div class="orb"><span class="ico">→</span><small>Active</small></div>
+      <div class="body">
+        <div class="top">
+          <div class="tags"><span class="new-tag">NEW</span><span class="kind-tag royal">ROYAL</span></div>
+          <div class="title">Break the Belltower Curse Before Dusk</div>
+        </div>
+        <div class="bot">
+          <span>6 days left</span>
+          <span class="rank">RANK <span class="diamonds"><i class="d on"></i><i class="d on"></i><i class="d on"></i><i class="d on"></i><i class="d on"></i><i class="d on"></i><i class="d"></i><i class="d"></i></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+<script>
+  taste.setup('list-row', (root) => {
+    const rows = [...root.querySelectorAll('.row')]
+    const pick = (r) => rows.forEach(el => el.classList.toggle('is-selected', el === r))
+    rows.forEach(r => {
+      r.addEventListener('mouseenter', () => pick(r))
+      r.addEventListener('click', () => pick(r))
+      r.addEventListener('focus', () => pick(r))
+    })
+  })
+</script>
+
+<!-- 8. CONTROLS: Bumper Tabs, Filter Icons & Footer Prompt Bar -->
+<template id="tabs-prompts" data-name="Controls · bumper tabs, filter icons and footer keycap bar" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); }
+    .wrap { padding: 26px; display: grid; gap: 24px; }
+    .lbl { font: 700 10px/12px var(--taste-serif); letter-spacing: .16em; color: var(--taste-ink-soft); margin-bottom: 10px; }
+    .tab-bar { display: flex; align-items: stretch; gap: 2px; border-bottom: 1px solid var(--taste-line); padding-bottom: 2px; }
+    .bumper {
+      display: inline-grid; place-items: center; padding: 0 10px; background: var(--taste-paper); color: var(--taste-ink);
+      font: 700 10px/1 var(--taste-sans); letter-spacing: .04em; border: 0; cursor: pointer;
+      clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%); transition: transform 100ms var(--taste-ease);
+    }
+    .bumper:active { transform: scale(.92); }
+    .bumper.rb { clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 100%, 0 100%); }
+    .tab {
+      position: relative; flex: 1; padding: 8px 12px; border: 0; background: rgba(12,9,13,.88); color: var(--taste-paper);
+      font: 700 12px/14px var(--taste-sans); cursor: pointer; transition: background-color 140ms var(--taste-ease), color 140ms;
+    }
+    .tab:hover { background: rgba(242,238,242,.14); }
+    .tab:active { transform: translateY(1px); }
+    .tab:focus-visible, .bumper:focus-visible, .tri:focus-visible, .prompt-btn:focus-visible { outline: 2px solid var(--taste-paper); outline-offset: 2px; }
+    .tab.is-active { background: var(--taste-paper); color: var(--taste-ink); }
+    .tab .dot { position: absolute; top: 3px; right: 12px; width: 5px; height: 5px; border-radius: 50%; background: #d33f3d; }
+    .tri-row { display: flex; align-items: center; gap: 20px; }
+    .tri {
+      width: 40px; height: 34px; border: 0; cursor: pointer; display: grid; place-items: center; padding-bottom: 6px;
+      background: rgba(12,9,13,.9); color: var(--taste-paper); font-size: 13px; font-weight: 700;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      box-shadow: inset 0 1px 0 var(--taste-paper);
+      transition: transform 150ms var(--taste-ease), background-color 140ms, color 140ms;
+    }
+    .tri:hover { transform: translateY(2px); background: rgba(242,238,242,.22); }
+    .tri.is-active { background: var(--taste-paper); color: var(--taste-ink); transform: scale(1.18) translateY(2px); }
+    .prompts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .prompt-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border: 0; cursor: pointer;
+      background: var(--taste-paper); color: var(--taste-ink); font: 700 11px/14px var(--taste-sans);
+      clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+      transition: background-color 120ms, color 120ms, transform 120ms var(--taste-ease);
+    }
+    .prompt-btn:hover { background: #d33f3d; color: #fff; transform: translateX(2px); }
+    .prompt-btn:active { transform: scale(.95); }
+    .cap {
+      display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 50%;
+      background: #1d181f; color: var(--taste-paper); font-size: 9px; font-weight: 700;
+    }
+    .cap.sq { border-radius: 2px; }
+  </style>
+  <div class="wrap">
+    <div>
+      <div class="lbl">CATEGORY BUMPER TABS (LB / RB STEPPING)</div>
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="bumper lb" aria-label="Previous tab">LB</button>
+        <button type="button" class="tab is-active" role="tab" aria-selected="true">Nature</button>
+        <button type="button" class="tab" role="tab" aria-selected="false">Arcana<i class="dot"></i></button>
+        <button type="button" class="tab" role="tab" aria-selected="false">History<i class="dot"></i></button>
+        <button type="button" class="tab" role="tab" aria-selected="false">Figures<i class="dot"></i></button>
+        <button type="button" class="tab" role="tab" aria-selected="false">Culture<i class="dot"></i></button>
+        <button type="button" class="bumper rb" aria-label="Next tab">RB</button>
+      </div>
+    </div>
+    <div>
+      <div class="lbl">INVERTED TRIANGLE FILTER TABS</div>
+      <div class="tri-row">
+        <button type="button" class="bumper tlb">LB</button>
+        <button type="button" class="tri is-active" title="Active">→</button>
+        <button type="button" class="tri" title="Ready">✓</button>
+        <button type="button" class="tri" title="Completed">★</button>
+        <button type="button" class="tri" title="Chronicle">▤</button>
+        <button type="button" class="bumper rb trb">RB</button>
+      </div>
+    </div>
+    <div>
+      <div class="lbl">DIAGONAL KEYCAP ACTION BAR</div>
+      <div class="prompts">
+        <button type="button" class="prompt-btn"><span class="cap sq">LB</span><span class="cap sq">RB</span>Formation</button>
+        <button type="button" class="prompt-btn"><span class="cap">X</span>Tactics</button>
+        <button type="button" class="prompt-btn"><span class="cap">Y</span>Details</button>
+        <button type="button" class="prompt-btn"><span class="cap">A</span>Confirm</button>
+        <button type="button" class="prompt-btn"><span class="cap">B</span>Return</button>
+      </div>
+    </div>
+  </div>
+</template>
+<script>
+  taste.setup('tabs-prompts', (root) => {
+    const tabs = [...root.querySelectorAll('.tab')]
+    let ti = 0
+    const setTab = (i) => {
+      ti = (i + tabs.length) % tabs.length
+      tabs.forEach((el, k) => { el.classList.toggle('is-active', k === ti); el.setAttribute('aria-selected', k === ti) })
+    }
+    tabs.forEach((t, k) => t.addEventListener('click', () => setTab(k)))
+    root.querySelector('.lb').addEventListener('click', () => setTab(ti - 1))
+    root.querySelector('.rb').addEventListener('click', () => setTab(ti + 1))
+
+    const tris = [...root.querySelectorAll('.tri')]
+    let fi = 0
+    const setTri = (i) => {
+      fi = (i + tris.length) % tris.length
+      tris.forEach((el, k) => el.classList.toggle('is-active', k === fi))
+    }
+    tris.forEach((t, k) => t.addEventListener('click', () => setTri(k)))
+    root.querySelector('.tlb').addEventListener('click', () => setTri(fi - 1))
+    root.querySelector('.trb').addEventListener('click', () => setTri(fi + 1))
+  })
+</script>
+
+<!-- 9. CONSTELLATION: Interactive Ally Rank Octagon & Animated Ember Brush Wipe -->
+<template id="constellation" data-name="Graph · ally rank octagon and diagonal constellation list" data-w="620">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); }
+    .stage {
+      position: relative; padding: 26px 28px 34px; overflow: hidden;
+      background: radial-gradient(60% 80% at 80% 30%, rgba(18, 48, 52, .38), #0c090d 70%);
+    }
+    .guide { position: absolute; inset: 0; pointer-events: none; }
+    .nodes { position: relative; z-index: 2; display: grid; gap: 18px; }
+    .node { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; position: relative; cursor: pointer; }
+    .node:focus-visible { outline: 2px solid var(--taste-paper); outline-offset: 3px; }
+    .node-main {
+      position: relative; display: flex; align-items: baseline; justify-content: space-between;
+      border-bottom: 1px solid rgba(242,238,242,.55); padding: 6px 14px 5px 12px;
+    }
+    .ember-wipe {
+      position: absolute; inset: -4px -26px -4px -8px; width: calc(100% + 34px); height: calc(100% + 8px);
+      pointer-events: none; z-index: 0; clip-path: inset(0 100% 0 0); opacity: 0;
+      transition: clip-path 170ms var(--taste-ease), opacity 140ms;
+    }
+    .node.is-active .ember-wipe { clip-path: inset(0 0 0 0); opacity: 1; }
+    .node-main > span { position: relative; z-index: 1; }
+    .node.is-active .node-main { border-bottom-color: #fff; }
+    .tag {
+      position: absolute; top: -10px; left: 10px; z-index: 2; padding: 1px 10px;
+      background: var(--taste-paper); color: #b40b39; font: 900 8px/11px var(--taste-serif); letter-spacing: .12em;
+      clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    }
+    .tag.up { color: #1f5c9f; }
+    .ally-name { font: 700 17px/20px var(--taste-sans); }
+    .ally-class { font: 500 11px/14px var(--taste-serif); letter-spacing: .08em; color: var(--taste-ink-soft); }
+    .node.is-active .ally-class { color: #fff; }
+    .locked { color: rgba(242,238,242,.42); letter-spacing: .16em; }
+    .oct {
+      width: 52px; height: 52px; display: block; position: relative; z-index: 2;
+      transition: transform 200ms var(--taste-ease);
+    }
+    .oct .rank-text { opacity: 0; transition: opacity 160ms; }
+    .node.is-active .oct { transform: scale(1.42); }
+    .node.is-active .oct .rank-text { opacity: 1; }
+    .wm {
+      position: absolute; left: 16px; bottom: -10px; font: 900 56px/48px var(--taste-display);
+      letter-spacing: .06em; color: rgba(242,238,242,.14); pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ember-wipe, .oct, .oct .rank-text { transition: none; }
+    }
+  </style>
+  <div class="stage">
+    <svg class="guide" viewBox="0 0 620 310" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="165" y1="0" x2="10" y2="310" stroke="rgba(242,238,242,.55)" stroke-width="1.4"/>
+      <line x1="590" y1="0" x2="435" y2="310" stroke="rgba(242,238,242,.22)" stroke-width="1"/>
+    </svg>
+    <div class="nodes">
+      <div class="node is-active" tabindex="0" style="margin-left:110px">
+        <span class="tag">NEW</span>
+        <div class="node-main">
+          <svg class="ember-wipe" viewBox="0 0 420 42" preserveAspectRatio="none" aria-hidden="true"><path fill="#d75e1e" d="M6,6 L112,2 L264,6 L388,2 L416,14 L394,24 L412,34 L344,38 L184,36 L44,40 L2,28 Z"/></svg>
+          <span class="ally-name">Lyra</span>
+          <span class="ally-class">ARCANE MAGE</span>
+        </div>
+        <svg class="oct" viewBox="0 0 80 80" aria-label="Rank 2 of 8">
+          <polygon points="40,4 66,14 76,40 66,66 40,76 14,66 4,40 14,14" fill="rgba(20,16,22,.9)" stroke="#f2eef2" stroke-width="2"/>
+          <path d="M40,40 L40,6 L65,15 L74,40 Z" fill="#92b1aa" opacity=".88"/>
+          <g stroke="rgba(242,238,242,.28)" stroke-width="1"><line x1="40" y1="4" x2="40" y2="76"/><line x1="4" y1="40" x2="76" y2="40"/><line x1="14" y1="14" x2="66" y2="66"/><line x1="66" y1="14" x2="14" y2="66"/></g>
+          <g class="rank-text">
+            <text x="40" y="30" text-anchor="middle" fill="#f2eef2" font-family="Cinzel,serif" font-size="9" font-weight="700" letter-spacing="1">RANK</text>
+            <text x="40" y="56" text-anchor="middle" fill="#fff" font-family="Cinzel,serif" font-size="30" font-weight="900">2</text>
+          </g>
+        </svg>
+      </div>
+      <div class="node" tabindex="0" style="margin-left:76px">
+        <span class="tag up">UP</span>
+        <div class="node-main">
+          <svg class="ember-wipe" viewBox="0 0 420 42" preserveAspectRatio="none" aria-hidden="true"><path fill="#d75e1e" d="M4,8 L142,2 L292,8 L398,4 L414,18 L390,28 L408,36 L310,40 L152,36 L34,40 L6,26 Z"/></svg>
+          <span class="ally-name">Alden</span>
+          <span class="ally-class">VANGUARD</span>
+        </div>
+        <svg class="oct" viewBox="0 0 80 80" aria-label="Rank 3 of 8">
+          <polygon points="40,6 64,16 74,40 64,64 40,74 16,64 6,40 16,16" fill="rgba(20,16,22,.82)" stroke="rgba(242,238,242,.8)" stroke-width="1.8"/>
+          <path d="M40,40 L40,8 L63,17 L72,40 L63,63 Z" fill="#92b1aa" opacity=".82"/>
+          <g stroke="rgba(242,238,242,.22)" stroke-width="1"><line x1="40" y1="6" x2="40" y2="74"/><line x1="6" y1="40" x2="74" y2="40"/></g>
+          <g class="rank-text">
+            <text x="40" y="30" text-anchor="middle" fill="#f2eef2" font-family="Cinzel,serif" font-size="9" font-weight="700" letter-spacing="1">RANK</text>
+            <text x="40" y="56" text-anchor="middle" fill="#fff" font-family="Cinzel,serif" font-size="30" font-weight="900">3</text>
+          </g>
+        </svg>
+      </div>
+      <div class="node" tabindex="0" style="margin-left:44px">
+        <div class="node-main">
+          <svg class="ember-wipe" viewBox="0 0 420 42" preserveAspectRatio="none" aria-hidden="true"><path fill="#d75e1e" d="M8,6 L128,4 L274,2 L386,6 L418,16 L396,28 L408,38 L322,38 L164,34 L28,40 L4,24 Z"/></svg>
+          <span class="ally-name">Corin</span>
+          <span class="ally-class">SENTINEL</span>
+        </div>
+        <svg class="oct" viewBox="0 0 80 80" aria-label="Rank 1 of 8">
+          <polygon points="40,6 64,16 74,40 64,64 40,74 16,64 6,40 16,16" fill="rgba(20,16,22,.82)" stroke="rgba(242,238,242,.8)" stroke-width="1.8"/>
+          <path d="M40,40 L40,8 L63,17 Z" fill="#92b1aa" opacity=".82"/>
+          <g stroke="rgba(242,238,242,.22)" stroke-width="1"><line x1="40" y1="6" x2="40" y2="74"/><line x1="6" y1="40" x2="74" y2="40"/></g>
+          <g class="rank-text">
+            <text x="40" y="30" text-anchor="middle" fill="#f2eef2" font-family="Cinzel,serif" font-size="9" font-weight="700" letter-spacing="1">RANK</text>
+            <text x="40" y="56" text-anchor="middle" fill="#fff" font-family="Cinzel,serif" font-size="30" font-weight="900">1</text>
+          </g>
+        </svg>
+      </div>
+      <div class="node" tabindex="0" style="margin-left:14px">
+        <div class="node-main">
+          <svg class="ember-wipe" viewBox="0 0 420 42" preserveAspectRatio="none" aria-hidden="true"><path fill="#d75e1e" d="M6,8 L140,4 L282,6 L396,2 L416,18 L388,30 L404,38 L302,38 L144,36 L22,40 L4,24 Z"/></svg>
+          <span class="ally-name locked">???</span>
+          <span class="ally-class locked">???</span>
+        </div>
+        <svg class="oct" viewBox="0 0 80 80" aria-label="Locked ally">
+          <polygon points="40,6 64,16 74,40 64,64 40,74 16,64 6,40 16,16" fill="rgba(20,16,22,.6)" stroke="rgba(242,238,242,.45)" stroke-width="1.2"/>
+          <circle cx="40" cy="40" r="10" fill="none" stroke="rgba(242,238,242,.25)" stroke-width="1"/>
+        </svg>
+      </div>
+    </div>
+    <div class="wm">ALLIES</div>
+  </div>
+</template>
+<script>
+  taste.setup('constellation', (root) => {
+    const nodes = [...root.querySelectorAll('.node')]
+    const pick = (n) => nodes.forEach(el => el.classList.toggle('is-active', el === n))
+    nodes.forEach(n => {
+      n.addEventListener('mouseenter', () => pick(n))
+      n.addEventListener('click', () => pick(n))
+      n.addEventListener('focus', () => pick(n))
+    })
+  })
+</script>
+
+<!-- 10. CALENDAR GRID + PARCHMENT AGENDA (Interactive Ink-Brush Ring Draw & Agenda Switch) -->
+<template id="calendar-grid" data-name="Calendar · high-contrast numeral grid and parchment agenda" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); }
+    .split { display: grid; grid-template-columns: 1.45fr 1fr; min-height: 310px; }
+    .cal {
+      padding: 18px 18px 20px;
+      background: radial-gradient(75% 75% at 30% 60%, rgba(84, 18, 28, .48), #0c090d 72%);
+      border-right: 1px solid var(--taste-line);
+    }
+    .cal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .month { font: 900 32px/1 var(--taste-serif); letter-spacing: .04em; }
+    .bmp { padding: 2px 7px; background: var(--taste-paper); color: var(--taste-ink); font: 700 9px/12px var(--taste-sans); }
+    .days-hdr { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 2px solid var(--taste-paper); padding-bottom: 4px; font: 700 10px/12px var(--taste-serif); letter-spacing: .1em; color: var(--taste-ink-soft); }
+    .grid { display: grid; grid-template-columns: repeat(5, 1fr); border-left: 1px solid rgba(242,238,242,.22); }
+    .cell {
+      position: relative; height: 42px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px;
+      border: 0; border-right: 1px solid rgba(242,238,242,.22); border-bottom: 1px solid rgba(242,238,242,.22);
+      background: transparent; color: var(--taste-paper); cursor: pointer;
+      font: 900 24px/1 var(--taste-serif); font-variant-numeric: tabular-nums;
+      transition: background-color 120ms;
+    }
+    .cell:hover { background: rgba(242,238,242,.08); }
+    .cell:focus-visible { outline: 2px solid var(--taste-paper); outline-offset: -2px; z-index: 3; }
+    .cell.past { color: rgba(242,238,242,.4); }
+    .cell.rest { color: #b40b39; }
+    .cell.today { outline: 2px solid var(--taste-paper); outline-offset: -1px; background: rgba(12,9,13,.85); z-index: 2; }
+    .today-tag {
+      position: absolute; top: -1px; left: 0; right: 0; text-align: center;
+      background: var(--taste-paper); color: var(--taste-ink); font: 900 8px/11px var(--taste-serif); letter-spacing: .12em;
+    }
+    .bang {
+      position: absolute; top: 3px; right: 3px; width: 12px; height: 12px; border-radius: 50%;
+      background: #c6ab03; color: #0a080c; font: 900 9px/12px var(--taste-sans); text-align: center;
+    }
+    .ink-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .ink-ring ellipse {
+      fill: none; stroke: rgba(242,238,242,.85); stroke-width: 2.2;
+      stroke-dasharray: 180; stroke-dashoffset: 180; transition: stroke-dashoffset 260ms var(--taste-ease);
+    }
+    .cell.is-picked .ink-ring ellipse { stroke-dashoffset: 0; }
+    .agenda { background: #f2eef2; color: var(--taste-ink); padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
+    .ag-date { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid var(--taste-ink); padding-bottom: 6px; }
+    .ag-date strong { font: 900 26px/1 var(--taste-serif); }
+    .ag-date span { font: 700 10px/12px var(--taste-serif); letter-spacing: .08em; color: #524c54; }
+    .ag-head {
+      display: flex; align-items: center; gap: 7px; padding: 5px 12px;
+      background: var(--taste-ink); color: var(--taste-paper); font: 700 11px/14px var(--taste-sans);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    }
+    .ag-ico { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; font-size: 9px; font-weight: 900; background: #c6ab03; color: #0a080c; }
+    .ag-ico.sale { background: #45af85; }
+    .ag-lines { display: grid; }
+    .ag-lines div { padding: 7px 6px; border-bottom: 1px solid rgba(10,8,12,.18); font: 700 12px/16px var(--taste-sans); min-height: 16px; }
+    .ag-flash { animation: agIn 180ms var(--taste-ease); }
+    @keyframes agIn { from { opacity: .2; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .ink-ring ellipse { transition: none; }
+      .ag-flash { animation: none; }
+    }
+  </style>
+  <div class="split">
+    <div class="cal">
+      <div class="cal-head"><span class="bmp">LB</span><span class="month">07</span><span class="bmp">RB</span></div>
+      <div class="days-hdr"><span>FLAME</span><span>WATER</span><span>VERD</span><span>IRON</span><span>REST</span></div>
+      <div class="grid">
+        <button type="button" class="cell past" data-d="01" data-day="DAY OF FLAME" data-ev="Council Briefing">1<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell past is-picked" data-d="02" data-day="DAY OF WATER" data-ev="Harbor Departure">2<i class="bang">!</i><svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell today" data-d="03" data-day="DAY OF VERDURE" data-ev="Citadel Expedition Deadline"><span class="today-tag">TODAY</span>3<i class="bang">!</i><svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell" data-d="04" data-day="DAY OF IRON" data-ev="Armory Restock">4<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell rest" data-d="05" data-day="DAY OF REST" data-ev="Festival of Lanterns">5<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell" data-d="06" data-day="DAY OF FLAME" data-ev="Open Travel Day">6<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell" data-d="07" data-day="DAY OF WATER" data-ev="Open Travel Day">7<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell" data-d="08" data-day="DAY OF VERDURE" data-ev="Bounty Posting">8<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell" data-d="09" data-day="DAY OF IRON" data-ev="Forge Clearance">9<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell rest" data-d="10" data-day="DAY OF REST" data-ev="Cathedral Bell">10<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell" data-d="11" data-day="DAY OF FLAME" data-ev="Open Travel Day">11<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell" data-d="12" data-day="DAY OF WATER" data-ev="Open Travel Day">12<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell" data-d="13" data-day="DAY OF VERDURE" data-ev="Open Travel Day">13<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell" data-d="14" data-day="DAY OF IRON" data-ev="Open Travel Day">14<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+        <button type="button" class="cell rest" data-d="15" data-day="DAY OF REST" data-ev="Royal Assembly">15<svg class="ink-ring" viewBox="0 0 80 42"><ellipse cx="42" cy="21" rx="30" ry="16" transform="rotate(-10 42 21)"/></svg></button>
+      </div>
+    </div>
+    <div class="agenda">
+      <div class="ag-date"><strong class="ag-num">07/03</strong><span class="ag-day">DAY OF VERDURE</span></div>
+      <div>
+        <div class="ag-head"><span class="ag-ico">!</span><span>Scheduled Events</span></div>
+        <div class="ag-lines"><div class="ag-ev">Citadel Expedition Deadline</div><div></div></div>
+      </div>
+      <div>
+        <div class="ag-head"><span class="ag-ico sale">%</span><span>Market Day</span></div>
+        <div class="ag-lines"><div>Apothecary Discount (20%)</div><div></div></div>
+      </div>
+    </div>
+  </div>
+</template>
+<script>
+  taste.setup('calendar-grid', (root) => {
+    const cells = [...root.querySelectorAll('.cell')]
+    const num = root.querySelector('.ag-num'), day = root.querySelector('.ag-day'), ev = root.querySelector('.ag-ev')
+    cells.forEach(c => c.addEventListener('click', () => {
+      cells.forEach(el => el.classList.toggle('is-picked', el === c))
+      num.textContent = '07/' + c.dataset.d
+      day.textContent = c.dataset.day
+      ev.textContent = c.dataset.ev
+      ev.classList.remove('ag-flash'); void ev.offsetWidth; ev.classList.add('ag-flash')
+    }))
+  })
+</script>
+
+<!-- 11. BADGES: Currency Ledger, Collection Splash & Spine Tags -->
+<template id="currency-badge" data-name="Badge · slanted ledger counters, collection splash and spine tags" data-w="540">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); }
+    .wrap { padding: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+    .lbl { grid-column: 1 / -1; font: 700 10px/12px var(--taste-serif); letter-spacing: .16em; color: var(--taste-ink-soft); }
+    .ledgers { display: grid; gap: 8px; }
+    .l-card {
+      display: grid; grid-template-columns: 58px 1fr; align-items: center; padding: 8px 14px 8px 18px;
+      background: linear-gradient(90deg, rgba(242,238,242,.72), #f2eef2 24%); color: var(--taste-ink);
+      clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%);
+      transition: transform 140ms var(--taste-ease);
+    }
+    .l-card:hover { transform: translateX(-4px); }
+    .l-card small { font: 700 9px/11px var(--taste-serif); letter-spacing: .1em; color: #5b535e; display: block; }
+    .l-card strong { font: 900 22px/24px var(--taste-serif); font-variant-numeric: tabular-nums; text-align: right; }
+    .col-wrap { position: relative; padding: 20px 24px; text-align: center; cursor: pointer; }
+    .col-bg { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 180ms var(--taste-ease); }
+    .col-wrap:hover .col-bg { transform: scale(1.05) rotate(-1.5deg); }
+    .col-txt { position: relative; z-index: 2; }
+    .col-txt small { display: block; font: 700 10px/12px var(--taste-serif); letter-spacing: .18em; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+    .col-txt strong { font: 900 42px/38px var(--taste-display); color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.45); }
+    .col-txt strong em { font-style: normal; font-size: 20px; }
+    .spine-row { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; padding-top: 14px; border-top: 1px solid rgba(242,238,242,.2); }
+    .spine {
+      padding: 2px 12px; background: var(--taste-paper); color: #b40b39;
+      font: 900 10px/14px var(--taste-serif); letter-spacing: .12em;
+      clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+    }
+    .spine.emerald { background: #149a59; color: #fff; }
+    .spine.ink { background: #0a080c; color: var(--taste-paper); border: 1px solid var(--taste-line); }
+  </style>
+  <div class="wrap">
+    <div class="lbl">LEDGER COUNTERS &amp; COLLECTION SPLASH</div>
+    <div class="ledgers">
+      <div class="l-card"><span><small>GOLD</small>◈</span><strong>42,850</strong></div>
+      <div class="l-card"><span><small>AETHER</small>✦</span><strong>19,410</strong></div>
+    </div>
+    <div class="col-wrap" title="Click to replay brush count">
+      <svg class="col-bg" viewBox="0 0 240 110" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#c6ab03" d="M12,78 L34,54 L60,36 L112,24 L158,10 L180,22 L228,14 L212,44 L232,58 L194,76 L142,86 L80,94 L20,104 L36,84 Z"/>
+      </svg>
+      <div class="col-txt">
+        <small>COLLECTION</small>
+        <strong><span class="pct">40</span><em>%</em></strong>
+      </div>
+    </div>
+    <div class="spine-row">
+      <span class="spine">NEW</span>
+      <span class="spine emerald">DISCOVERED</span>
+      <span class="spine ink">ARCHIVED</span>
+    </div>
+  </div>
+</template>
+<script>
+  taste.setup('currency-badge', (root) => {
+    const wrap = root.querySelector('.col-wrap'), pct = root.querySelector('.pct')
+    wrap.addEventListener('click', () => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      let v = 0
+      const id = setInterval(() => { v += 4; pct.textContent = v; if (v >= 40) clearInterval(id) }, 22)
+    })
+  })
+</script>
+
+<!-- 12. MOTION: 400ms Letter-Shatter Exit, 28° Diagonal Slash & Brush-Wipe Reveal -->
+<template id="motion" data-name="Motion · letter-shatter exit, 28° slash and brush reveal" data-w="540" data-h="260">
+  <style>
+    :host { display: block; position: relative; height: 100%; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); overflow: hidden; }
+    .stage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(60% 80% at 25% 75%, rgba(120, 22, 32, .45), #0c090d 70%);
+    }
+    .word {
+      position: absolute; left: 36px; top: 82px; display: flex; gap: 2px;
+      font: 900 58px/1 var(--taste-display); letter-spacing: -.02em;
+    }
+    .word span {
+      display: inline-block;
+      transition: transform 220ms cubic-bezier(.4, 0, .9, .6), opacity 200ms ease-out;
+    }
+    .phase-shatter .word span { opacity: 0; }
+    .phase-shatter .word span:nth-child(1) { transform: translate(-28px, -36px) rotate(-18deg); }
+    .phase-shatter .word span:nth-child(2) { transform: translate(-8px, 34px) rotate(14deg); }
+    .phase-shatter .word span:nth-child(3) { transform: translate(18px, -44px) rotate(-12deg); }
+    .phase-shatter .word span:nth-child(4) { transform: translate(34px, 28px) rotate(22deg); }
+    .phase-shatter .word span:nth-child(5) { transform: translate(52px, -24px) rotate(-20deg); }
+    .phase-shatter .word span:nth-child(6) { transform: translate(66px, 40px) rotate(16deg); }
+    .slash {
+      position: absolute; top: -40%; bottom: -40%; left: -35%; width: 130px;
+      background: var(--taste-paper); transform: skewX(-28deg) translateX(0);
+      opacity: 0; pointer-events: none;
+    }
+    .phase-slash .slash {
+      opacity: 1; transform: skewX(-28deg) translateX(760px);
+      transition: transform 240ms var(--taste-ease);
+    }
+    .reveal {
+      position: absolute; inset: 0; padding: 0 28px; display: flex; flex-direction: column; justify-content: space-between;
+      opacity: 0; transform: translateY(-18px); transition: opacity 200ms var(--taste-ease), transform 220ms var(--taste-ease);
+    }
+    .phase-reveal .reveal { opacity: 1; transform: none; }
+    .banner { font: 900 76px/62px var(--taste-display); letter-spacing: -.04em; color: var(--taste-paper); margin-top: -8px; }
+    .bar-wrap { position: relative; height: 42px; margin-bottom: 34px; display: flex; align-items: center; padding: 0 18px; }
+    .bar-svg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      clip-path: inset(0 100% 0 0); transition: clip-path 220ms var(--taste-ease) 80ms;
+    }
+    .phase-reveal .bar-svg { clip-path: inset(0 0 0 0); }
+    .bar-txt { position: relative; z-index: 1; font: 700 14px/1 var(--taste-sans); }
+    .pause {
+      position: absolute; right: 14px; bottom: 10px; z-index: 5;
+      padding: 3px 10px; border: 1px solid var(--taste-line); background: rgba(12,9,13,.85); color: var(--taste-paper);
+      font: 700 10px/14px var(--taste-sans); cursor: pointer;
+    }
+    .pause:focus-visible { outline: 2px solid var(--taste-paper); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .word, .slash { display: none; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .bar-svg { clip-path: inset(0 0 0 0); transition: none; }
+    }
+  </style>
+  <div class="stage">
+    <div class="word" aria-hidden="true"><span>A</span><span>R</span><span>C</span><span>A</span><span>N</span><span>A</span></div>
+    <div class="slash" aria-hidden="true"></div>
+    <div class="reveal">
+      <div class="banner">ARCANA</div>
+      <div class="bar-wrap">
+        <svg class="bar-svg" viewBox="0 0 480 42" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="#aa32b1" d="M0,6 L118,2 L272,6 L402,2 L462,14 L434,26 L452,36 L340,40 L180,36 L42,40 L0,30 Z"/>
+        </svg>
+        <span class="bar-txt">Astral Gale · 8 MP</span>
+      </div>
+    </div>
+    <button class="pause" type="button">Pause</button>
+  </div>
+</template>
+<script>
+  taste.setup('motion', (root) => {
+    const stage = root.querySelector('.stage')
+    const btn = root.querySelector('.pause')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      stage.classList.add('phase-reveal'); btn.hidden = true; return
+    }
+    let paused = false, timers = []
+    const clear = () => { timers.forEach(clearTimeout); timers = [] }
+    const run = () => {
+      if (paused) return
+      stage.className = 'stage'
+      timers.push(setTimeout(() => { if (!paused) stage.classList.add('phase-shatter') }, 900))
+      timers.push(setTimeout(() => { if (!paused) stage.classList.add('phase-slash') }, 1100))
+      timers.push(setTimeout(() => { if (!paused) stage.classList.add('phase-reveal') }, 1220))
+      timers.push(setTimeout(run, 3300))
+    }
+    run()
+    btn.addEventListener('click', () => {
+      paused = !paused
+      btn.textContent = paused ? 'Play' : 'Pause'
+      if (paused) clear(); else run()
+    })
+    return clear
+  })
+</script>
+
+<!-- 13. APPLICATION: Settings Modal with Cyan Brush-Wipe Focus & Interactive Segmented Slider -->
+<template id="application" data-name="Application · audio and display settings modal" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-paper); font-family: var(--taste-sans); }
+    .modal {
+      position: relative; overflow: hidden; border: 1px solid var(--taste-line);
+      background:
+        radial-gradient(60% 80% at 8% 85%, rgba(31, 158, 159, .24), transparent 60%),
+        radial-gradient(50% 60% at 90% 15%, rgba(84, 18, 28, .32), transparent 60%),
+        #0c090d;
+    }
+    .hdr { position: relative; padding: 0 24px 12px; border-bottom: 1px solid var(--taste-line); overflow: hidden; }
+    .hdr-title { font: 900 72px/58px var(--taste-display); letter-spacing: -.04em; margin-top: -10px; color: var(--taste-paper); }
+    .hdr-sub {
+      display: inline-block; margin-top: 6px; padding: 2px 12px; background: var(--taste-paper); color: var(--taste-ink);
+      font: 700 11px/16px var(--taste-sans); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    }
+    .rows { padding: 18px 24px; display: grid; gap: 10px; }
+    .opt {
+      position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px;
+      padding: 10px 14px; border: 1px solid rgba(242,238,242,.24); background: rgba(41,30,36,.78);
+      overflow: hidden; transition: border-color 140ms;
+    }
+    .opt-wipe {
+      position: absolute; inset: 0; background: linear-gradient(90deg, #1f9e9f 0%, rgba(31,158,159,.78) 76%, transparent 100%);
+      clip-path: inset(0 100% 0 0); transition: clip-path 180ms var(--taste-ease); pointer-events: none; z-index: 0;
+    }
+    .opt:hover .opt-wipe, .opt.is-focus .opt-wipe { clip-path: inset(0 0 0 0); }
+    .opt:hover, .opt.is-focus { border-color: var(--taste-paper); }
+    .opt > *:not(.opt-wipe) { position: relative; z-index: 1; }
+    .opt-name { font: 700 14px/18px var(--taste-sans); }
+    .opt-desc { font-size: 11px; color: var(--taste-ink-soft); }
+    .opt:hover .opt-desc, .opt.is-focus .opt-desc { color: rgba(255,255,255,.9); }
+    .slider-wrap { display: flex; align-items: center; gap: 10px; }
+    .seg-bar { display: flex; gap: 3px; transform: skewX(-18deg); }
+    .seg {
+      width: 12px; height: 12px; border: 1px solid rgba(242,238,242,.45); background: rgba(12,9,13,.7);
+      padding: 0; cursor: pointer; transition: background-color 100ms, transform 100ms;
+    }
+    .seg:hover { transform: scaleY(1.25); }
+    .seg.on { background: var(--taste-paper); border-color: #fff; }
+    .val { font: 900 14px/1 var(--taste-serif); font-variant-numeric: tabular-nums; min-width: 28px; text-align: right; }
+    .toggle {
+      display: inline-flex; border: 1px solid var(--taste-paper); background: rgba(12,9,13,.85); cursor: pointer; padding: 0;
+      font: 700 11px/14px var(--taste-serif); letter-spacing: .08em;
+    }
+    .toggle span { padding: 4px 10px; color: var(--taste-ink-soft); transition: background-color 120ms, color 120ms; }
+    .toggle .on { background: var(--taste-paper); color: var(--taste-ink); }
+    .toggle:focus-visible, .act:focus-visible, .seg:focus-visible { outline: 2px solid var(--taste-paper); outline-offset: 2px; }
+    .ftr {
+      display: flex; justify-content: flex-end; gap: 8px; padding: 12px 24px;
+      border-top: 1px solid var(--taste-line); background: rgba(12,9,13,.75);
+    }
+    .act {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border: 0; cursor: pointer;
+      background: var(--taste-paper); color: var(--taste-ink); font: 700 11px/14px var(--taste-sans);
+      clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+      transition: background-color 120ms, color 120ms, transform 100ms;
+    }
+    .act:hover { background: #1f9e9f; color: #fff; }
+    .act:active { transform: scale(.96); }
+    .act b { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #1d181f; color: var(--taste-paper); font-size: 9px; }
+    @media (prefers-reduced-motion: reduce) {
+      .opt-wipe, .seg, .toggle span { transition: none; }
+    }
+  </style>
+  <div class="modal">
+    <div class="hdr">
+      <div class="hdr-title">SETTINGS</div>
+      <div class="hdr-sub">Adjust audio mix and display fidelity</div>
+    </div>
+    <div class="rows">
+      <div class="opt is-focus">
+        <div class="opt-wipe"></div>
+        <div><div class="opt-name">Orchestral Score</div><div class="opt-desc">Master volume for exploration and combat themes</div></div>
+        <div class="slider-wrap">
+          <div class="seg-bar" role="group" aria-label="Orchestral score volume">
+            <button type="button" class="seg on" data-v="10" aria-label="10"></button>
+            <button type="button" class="seg on" data-v="20" aria-label="20"></button>
+            <button type="button" class="seg on" data-v="30" aria-label="30"></button>
+            <button type="button" class="seg on" data-v="40" aria-label="40"></button>
+            <button type="button" class="seg on" data-v="50" aria-label="50"></button>
+            <button type="button" class="seg on" data-v="60" aria-label="60"></button>
+            <button type="button" class="seg on" data-v="70" aria-label="70"></button>
+            <button type="button" class="seg on" data-v="80" aria-label="80"></button>
+            <button type="button" class="seg" data-v="90" aria-label="90"></button>
+            <button type="button" class="seg" data-v="100" aria-label="100"></button>
+          </div>
+          <span class="val">80</span>
+        </div>
+      </div>
+      <div class="opt">
+        <div class="opt-wipe"></div>
+        <div><div class="opt-name">Brushwork Transitions</div><div class="opt-desc">Full letter-shatter and diagonal ink-slash wipes</div></div>
+        <button type="button" class="toggle" aria-pressed="true"><span class="on">ON</span><span>OFF</span></button>
+      </div>
+      <div class="opt">
+        <div class="opt-wipe"></div>
+        <div><div class="opt-name">Celestial Hairline Grid</div><div class="opt-desc">Display subtle astrolabe guides behind menu lists</div></div>
+        <button type="button" class="toggle" aria-pressed="true"><span class="on">ON</span><span>OFF</span></button>
+      </div>
+    </div>
+    <div class="ftr">
+      <button type="button" class="act"><b>A</b>Apply</button>
+      <button type="button" class="act"><b>B</b>Cancel</button>
+    </div>
+  </div>
+</template>
+<script>
+  taste.setup('application', (root) => {
+    const opts = [...root.querySelectorAll('.opt')]
+    opts.forEach(o => o.addEventListener('mouseenter', () => opts.forEach(el => el.classList.toggle('is-focus', el === o))))
+    const segs = [...root.querySelectorAll('.seg')], val = root.querySelector('.val')
+    segs.forEach((s, idx) => s.addEventListener('click', () => {
+      segs.forEach((el, k) => el.classList.toggle('on', k <= idx))
+      val.textContent = s.dataset.v
+    }))
+    root.querySelectorAll('.toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const spans = btn.querySelectorAll('span')
+        const on = btn.getAttribute('aria-pressed') === 'true'
+        btn.setAttribute('aria-pressed', String(!on))
+        spans[0].classList.toggle('on', !on)
+        spans[1].classList.toggle('on', on)
+      })
+    })
+  })
+</script>
+</body>
+</html>
